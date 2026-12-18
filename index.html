@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Grade Calculator: Class Grade, Final Exam & GPA</title>
-<meta name="claude:search" content="A free, simple grade calculator for students. Type in assignments to get your class grade, see what you need on a final exam or next assignment to hit a target, and calculate weighted or unweighted GPA. Chalkboard-green look. Similar to a class grade, final grade or GPA calculator.">
+<meta name="description" content="Free grade calculator for students. Type in assignments or paste your gradebook to get your class grade, the final exam score you need, and your GPA.">
+<link rel="canonical" href="https://superjones001.github.io/grade-calculator/">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f3f1ea;--card:#fff;--ink:#1d2b24;--muted:#5d6b64;--accent:#1f6f4a;--accent-ink:#fff;--line:#d9d5c7;--bad:#a63a2b;
@@ -46,6 +47,7 @@ h2{font:700 18px/1.3 Georgia,serif;margin:20px 0 0}
 .row .ck{flex:0 0 22px;width:22px;height:22px;padding:0}
 details summary{cursor:pointer;font-weight:700;color:var(--accent);margin:10px 0}
 textarea{font-size:14px}
+.about{margin-top:28px}.about h2{margin:0 0 6px}.about p{margin:8px 0}nav.more{margin-top:24px;display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px}nav.more a{color:var(--accent)}footer.note{margin-top:20px;color:var(--muted);font-size:13px}
 </style>
 </head>
 <body>
@@ -78,11 +80,13 @@ textarea{font-size:14px}
 </div>
 <div class="out" id="o1" aria-live="polite"></div>
 
-<h2>What if?</h2>
-<div id="wiN" class="row"><label for="wn" style="margin:0">Next assignment is out of</label><input id="wn" type="number" inputmode="decimal" placeholder="e.g. 50"></div>
+<h2>Raise my grade</h2>
 <label for="wt" style="margin-top:4px">I want this grade (%)</label>
 <input id="wt" type="number" inputmode="decimal" placeholder="e.g. 90">
-<div class="out" id="o1b" aria-live="polite">Fill in the boxes above to see what score you need.</div>
+<div class="row" style="margin-top:10px"><label for="wn" style="margin:0">Upcoming assignment out of</label><input id="wn" type="number" inputmode="decimal" placeholder="e.g. 50" style="max-width:100px"></div>
+<div id="wiC" class="row" hidden><label for="wc" style="margin:0">In category</label><select id="wc"></select></div>
+<div class="out" id="o1b" aria-live="polite">Add a score above to get tips for raising your grade.</div>
+<div class="out" id="o1c" aria-live="polite"></div>
 </section>
 
 <section class="panel" id="p2" hidden>
@@ -105,6 +109,9 @@ textarea{font-size:14px}
 <div class="out" id="o3" aria-live="polite">Add your classes to see your GPA.</div>
 <p class="hint">Credits count how much a class weighs. Not sure? Leave it at 1. Weighted GPA adds 0.5 for Honors and 1.0 for AP/IB.</p>
 </section>
+<section class="about"><h2>About this calculator</h2><p>Use <b>My class</b> to type in assignment scores and see your current grade, then use <b>Raise my grade</b> to find the score you need next to reach a goal. Use <b>Final exam</b> to see what you need on a final, and <b>GPA</b> to work out your GPA with plus/minus grading and Honors or AP weighting.</p></section>
+<nav class="more" aria-label="More calculators"><a href="./">Grade Calculator</a><a href="final-grade-calculator.html">Final Grade Calculator</a><a href="gpa-calculator.html">GPA Calculator</a><a href="weighted-gpa-calculator.html">Weighted GPA Calculator</a><a href="weighted-grade-calculator.html">Weighted Grade Calculator</a><a href="student-self-serve-grade-calculator.html">Student Self Serve Grade Calculator</a><a href="ap-psychology-grade-calculator.html">AP Psychology Grade Calculator</a><a href="ap-calculus-grade-calculator.html">AP Calculus Grade Calculator</a></nav>
+<footer class="note">Free to use. Nothing you enter is saved or sent anywhere.</footer>
 </main>
 <script>
 var $=function(i){return document.getElementById(i)};
@@ -140,7 +147,7 @@ function catEl(name,w){
 function setMode(m){
   mode=m;
   $("m1").setAttribute("aria-pressed",m==="points");$("m2").setAttribute("aria-pressed",m==="cat");
-  $("rows").innerHTML="";$("catTools").hidden=m!=="cat";$("wiN").hidden=m!=="points";
+  $("rows").innerHTML="";$("catTools").hidden=m!=="cat";$("wiC").hidden=m!=="cat";catKey="";
   $("add1").textContent=m==="points"?"Add row":"Add category";
   if(m==="points"){
     $("cols").innerHTML="<span>Name</span><span>Score</span><span></span><span>Out of</span>";
@@ -202,6 +209,56 @@ $("fill").onclick=function(){
   calc1();
 };
 
+var catKey="";
+function readModel(){
+  var m={items:[],cats:[]},i,j;
+  if(mode==="points"){
+    var rows=$("rows").children;
+    for(i=0;i<rows.length;i++){var ins=rows[i].querySelectorAll("input");m.items.push({n:ins[0].value||"Assignment "+(i+1),s:num(ins[1].value),m:num(ins[2].value),on:true})}
+  }else{
+    var cs=$("rows").querySelectorAll(".cat");
+    for(i=0;i<cs.length;i++){
+      var c={n:cs[i].querySelector("input").value||"Category "+(i+1),w:num(cs[i].querySelector("input[type=number]").value),items:[]};
+      var as=cs[i].querySelectorAll(".alist .row");
+      for(j=0;j<as.length;j++){var ii=as[j].querySelectorAll("input");c.items.push({n:ii[1].value||"Assignment",s:num(ii[2].value),m:num(ii[3].value),on:ii[0].checked})}
+      m.cats.push(c);
+    }
+  }
+  return m;
+}
+function gradeOf(m){
+  var avg=$("avg").value;
+  if(mode==="points"){var e=0,p=0;m.items.forEach(function(x){if(x.s!==null&&x.m>0){e+=x.s;p+=x.m}});return p>0?{pct:e/p*100}:null}
+  var tw=0,sum=0;
+  m.cats.forEach(function(c){
+    var sp=0,cn=0,se=0,sm=0;
+    c.items.forEach(function(x){if(x.on&&x.s!==null&&x.m>0){sp+=x.s/x.m*100;cn++;se+=x.s;sm+=x.m}});
+    if(cn&&c.w>0){var cp=avg==="pts"?se/sm*100:sp/cn;tw+=c.w;sum+=c.w*cp}
+  });
+  return tw>0?{pct:sum/tw}:null;
+}
+function boosts(m,cur){
+  var list=[],groups=mode==="points"?[{items:m.items}]:m.cats;
+  groups.forEach(function(c){c.items.forEach(function(x){
+    if(x.s===null||!(x.m>0)||(x.on&&x.s>=x.m))return;
+    var os=x.s,oo=x.on;x.s=x.m;x.on=true;var g=gradeOf(m);x.s=os;x.on=oo;
+    if(g&&g.pct-cur>=0.05)list.push({x:x,n:x.n,s:os,m:x.m,on:oo,gain:g.pct-cur,to:g.pct});
+  })});
+  list.sort(function(a,b){return b.gain-a.gain});
+  list=list.slice(0,5);
+  var old=list.map(function(l){return [l.x.s,l.x.on]});
+  list.forEach(function(l){l.x.s=l.x.m;l.x.on=true});
+  var all=gradeOf(m);
+  list.forEach(function(l,k){l.x.s=old[k][0];l.x.on=old[k][1]});
+  return {list:list,all:all?all.pct:cur};
+}
+$("wc").addEventListener("change",calc1);
+function closeNote(pct){
+  var t="",cuts=[90,80,70,60];
+  if(r1(pct)!==Math.round(pct))t+=" Rounds to "+Math.round(pct)+"%.";
+  for(var i=0;i<cuts.length;i++){var c=cuts[i];if(pct<c&&c-pct<=1){var L=letter(c);t+=" Only "+Math.max(0.1,r1(c-pct))+" points from a"+(L==="A"?"n ":" ")+L+".";break}}
+  return t;
+}
 function calc1(){
   var e=0,p=0,tw=0,sum=0,notes=[],o=$("o1"),avg=$("avg").value,i,j;
   if(mode==="points"){
@@ -227,25 +284,44 @@ function calc1(){
   if(mode==="points"&&p>0)pct=e/p*100;
   if(mode==="cat"&&tw>0)pct=sum/tw;
   o.className="out";
-  if(pct===null){o.textContent=mode==="cat"?"Add a weight and a score to see your grade.":"Add a score to see your grade.";$("o1b").textContent="Fill in the boxes above to see what score you need.";return}
+  if(pct===null){o.textContent=mode==="cat"?"Add a weight and a score to see your grade.":"Add a score to see your grade.";$("o1b").textContent="Add a score above to get tips for raising your grade.";$("o1c").textContent="";return}
   var note=mode==="points"?e+" out of "+p+" points.":notes.join(", ")+"."+(tw<100?" Counting "+r1(tw)+"% of your grade so far.":"");
-  o.innerHTML="<b>"+r1(pct)+"% ("+letter(pct)+")</b>"+note;
-  var t=num($("wt").value),w2=$("o1b");w2.className="out";
-  if(t===null){w2.textContent="Enter the grade you want to see what score you need.";return}
-  var need,txt;
-  if(mode==="points"){
-    var n=num($("wn").value);
-    if(n===null||n<=0){w2.textContent="Enter how many points the next assignment is worth.";return}
-    var sc2=t/100*(p+n)-e;need=sc2/n*100;
-    txt="Score "+r1(sc2)+" out of "+n+" ("+r1(need)+"%) on the next assignment.";
-  }else{
-    var R=100-tw;
-    if(R<=0){w2.textContent="All of the weight is already counted, so there's nothing left to predict.";return}
-    need=(t*100-sum)/R;txt="Average "+r1(need)+"% on the remaining "+r1(R)+"% of the grade.";
+  o.innerHTML="<b>"+r1(pct)+"% ("+letter(pct)+")</b>"+note+closeNote(pct);
+  var t=num($("wt").value),w2=$("o1b"),bx=$("o1c");w2.className="out";
+  var mm=readModel();
+  if(mode==="cat"){
+    var names=mm.cats.map(function(c){return c.n}),key=names.join("|");
+    if(key!==catKey){var pv=$("wc").value;$("wc").innerHTML=names.map(function(c,k){return '<option value="'+k+'">'+esc(c)+'</option>'}).join("");if(pv!==""&&+pv<names.length)$("wc").value=pv;catKey=key}
   }
-  if(need>100){w2.className="out bad";w2.innerHTML="<b>Over 100%</b>"+t+"% isn't reachable that way. Try a lower target."}
-  else if(need<=0){w2.innerHTML="<b>Already there</b>You'd stay above "+t+"% even with a zero."}
-  else{w2.innerHTML="<b>"+r1(need)+"%</b>"+txt}
+  var bs=boosts(mm,pct);
+  if(!bs.list.length){bx.innerHTML="<b style=\"font-size:20px\">Nothing to make up</b>Every graded assignment is already at full credit, so upcoming work is what moves your grade."}
+  else{
+    var h="<b style=\"font-size:20px\">Biggest boosts</b>";
+    bs.list.forEach(function(x){
+      var lbl=!x.on?"Turn in":(x.s===0?"Make up":"Redo");
+      h+='<div style="font-size:16px;margin-top:6px">'+lbl+" \u201c"+esc(x.n)+"\u201d ("+x.s+"/"+x.m+(x.on?"":", not counted now")+") for full credit: <strong>+"+Math.max(0.1,r1(x.gain))+" points</strong> \u2192 "+r1(x.to)+"%</div>";
+    });
+    h+='<div class="hint" style="margin-top:8px">All of these together: '+r1(bs.all)+"%."+(t!==null?(bs.all>=t?" That reaches your "+t+"% goal.":" Still short of "+t+"%, so strong upcoming scores matter too."):"")+"</div>";
+    bx.innerHTML=h;
+  }
+  if(t===null){w2.textContent="Enter the grade you want to see what you need on upcoming work.";return}
+  var n=num($("wn").value),need,g0=null,g1=null;
+  if(n!==null&&n>0){
+    var arr=mode==="points"?mm.items:(mm.cats[parseInt($("wc").value,10)||0]||{}).items;
+    if(!arr){w2.textContent="Add a category first.";return}
+    var it={n:"upcoming",s:0,m:n,on:true};arr.push(it);
+    g0=gradeOf(mm);it.s=n;g1=gradeOf(mm);
+    if(!g0||!g1||g1.pct-g0.pct<0.0001){w2.textContent="That assignment wouldn't change your grade. Check that its category has a weight.";return}
+    need=(t-g0.pct)/(g1.pct-g0.pct)*n;
+    if(need>n){w2.className="out bad";w2.innerHTML="<b>Not reachable</b>Even a perfect score on it only gets you to "+r1(g1.pct)+"%. Make up missing work above, or try a lower goal."}
+    else if(need<=0){w2.innerHTML="<b>Already there</b>You'd stay at "+r1(g0.pct)+"% or higher even with a zero on it."}
+    else{w2.innerHTML="<b>"+r1(need)+" out of "+n+"</b>("+r1(need/n*100)+"%) on that assignment gets you to "+t+"%."}
+  }else if(mode==="cat"&&tw<100){
+    var R=100-tw;need=(t*100-sum)/R;
+    if(need>100){w2.className="out bad";w2.innerHTML="<b>Over 100%</b>"+t+"% isn't reachable with the remaining "+r1(R)+"% of your grade. Try making up missing work above."}
+    else if(need<=0){w2.innerHTML="<b>Already there</b>You'd stay above "+t+"% even with zeros on what's left."}
+    else{w2.innerHTML="<b>"+r1(need)+"%</b>Average this on the remaining "+r1(R)+"% of your grade to reach "+t+"%. Or enter an upcoming assignment above for a specific score."}
+  }else{w2.textContent="Enter how many points the upcoming assignment is worth."}
 }
 
 /* ---------- Final exam ---------- */
